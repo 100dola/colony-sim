@@ -140,6 +140,62 @@ function drawSmoke(ctx, sx, sy, seedOff) {
   }
 }
 
+// Helper: framed window with glass, highlight, and mullion
+function drawWindow(ctx, x, y, w, h) {
+  // Dark wood frame 1px larger on all sides
+  ctx.fillStyle = '#4a2e15';
+  ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  // Warm glass fill
+  ctx.fillStyle = '#ffe9a8';
+  ctx.fillRect(x, y, w, h);
+  // Highlight on top-left quarter
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.fillRect(x, y, Math.ceil(w / 2), Math.ceil(h / 2));
+  // Mullion cross
+  ctx.fillStyle = '#4a2e15';
+  ctx.fillRect(x + Math.floor(w / 2), y, 1, h);
+  ctx.fillRect(x, y + Math.floor(h / 2), w, 1);
+}
+
+// Helper: framed door with lintel, posts, leaf, plank lines, knob
+function drawDoor(ctx, x, y, w, h) {
+  // Light trim: lintel and side posts
+  ctx.fillStyle = '#d9c9a3';
+  ctx.fillRect(x - 2, y - 2, w + 4, 3); // lintel
+  ctx.fillRect(x - 2, y, 2, h);          // left post
+  ctx.fillRect(x + w, y, 2, h);          // right post
+  // Door leaf
+  ctx.fillStyle = '#4a2e15';
+  ctx.fillRect(x, y, w, h);
+  // Vertical plank lines
+  ctx.fillStyle = 'rgba(217,201,163,0.35)';
+  ctx.fillRect(x + Math.floor(w / 3), y, 1, h);
+  ctx.fillRect(x + Math.floor(2 * w / 3), y, 1, h);
+  // Gold knob
+  ctx.fillStyle = '#e0a526';
+  ctx.beginPath();
+  ctx.arc(x + w - 3, y + h / 2, 1.4, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// Helper: subtle roof tiling texture on a roof band
+function roofTexture(ctx, bx, bw, roofY, roofH) {
+  // Top highlight
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fillRect(bx + 1, roofY, bw - 2, 1);
+  // Horizontal tile lines
+  ctx.fillStyle = 'rgba(0,0,0,0.16)';
+  for (let ry = roofY + 3; ry < roofY + roofH; ry += 3) {
+    ctx.fillRect(bx + 1, ry + 0.5, bw - 2, 1);
+  }
+  // Short vertical ticks in bottom 3px of band
+  ctx.fillStyle = 'rgba(0,0,0,0.16)';
+  const tickStartY = roofY + roofH - 3;
+  for (let tx = bx + 6; tx < bx + bw - 1; tx += 8) {
+    ctx.fillRect(tx, tickStartY + 0.5, 1, 2);
+  }
+}
+
 function drawGame(ctx) {
   const { grid, res, buildings, colonists, day, tod, season, buildType, mouse } = G;
   const TILE = 32, COLS = 40, ROWS = 21;
@@ -157,7 +213,7 @@ function drawGame(ctx) {
       } else if (cell.t === 'grass') {
         fillStyle = 'hsl(96, 42%, ' + (34 + cell.shade * 6 + ((tx * 5 + ty * 11) % 3 - 1)) + '%)';
       } else if (cell.t === 'path') {
-        fillStyle = '#dbbd7f';
+        fillStyle = '#cfa75e';
       } else if (cell.t === 'water') {
         fillStyle = 'hsl(202, 64%, ' + (40 + ((tx + ty) % 3) * 3 + Math.sin(G.time * 1.6 + tx * 0.9 + ty * 0.6) * 2.5) + '%)';
       } else {
@@ -166,9 +222,40 @@ function drawGame(ctx) {
       ctx.fillStyle = fillStyle;
       ctx.fillRect(px, py, TILE, TILE);
       // Water sparkle with pulsing alpha
-      if (cell.t === 'water' && ((tx * 7 + ty * 13) % 5 === 0)) {
-        ctx.fillStyle = 'rgba(255,255,255,' + (0.14 + 0.12 * Math.sin(G.time * 2 + tx * 1.7 + ty)) + ')';
+      if (cell.t === 'water' && ((tx * 7 + ty * 13) % 4 === 0)) {
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.16 + 0.12 * Math.sin(G.time * 2 + tx * 1.7 + ty)) + ')';
         ctx.fillRect(px + 6, py + 10, 12, 3);
+        // Second shorter sparkle stroke
+        ctx.fillRect(px + 14, py + 20, 8, 2);
+      }
+      // Soft reflection tint on some water cells
+      if (cell.t === 'water' && ((tx * 3 + ty) % 6 === 0)) {
+        ctx.fillStyle = 'rgba(190,225,250,0.10)';
+        ctx.beginPath();
+        ctx.ellipse(px + TILE / 2, py + TILE / 2, 10, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Path detail: worn strips and stepping stones
+      if (cell.t === 'path') {
+        // Worn strip along bottom 3px
+        ctx.fillStyle = 'rgba(146,108,56,0.35)';
+        ctx.fillRect(px, py + TILE - 3, TILE, 3);
+        // Worn strip along top 2px
+        ctx.fillRect(px, py, TILE, 2);
+        // Light stepping-stone ellipses (deterministic)
+        const ps = (tx * 31 + ty * 17) % 3;
+        ctx.fillStyle = 'rgba(240,226,190,0.5)';
+        ctx.beginPath();
+        ctx.ellipse(px + 8 + ps * 7, py + 8, 3, 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(px + 20 - ps * 5, py + 22, 3, 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Small dark pebble
+        ctx.fillStyle = 'rgba(120,88,44,0.4)';
+        ctx.beginPath();
+        ctx.ellipse(px + 16, py + 16, 1.5, 1.5, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
   }
@@ -281,6 +368,20 @@ function drawGame(ctx) {
           ctx.arc(fx, fy, 1.5, 0, Math.PI * 2);
           ctx.fill();
         }
+        // Pond shore stones: for shore cells that are not water and not path
+        if (cell.shore && cell.t !== 'water' && cell.t !== 'path') {
+          ctx.fillStyle = 'rgba(150,148,140,0.8)';
+          ctx.beginPath();
+          ctx.ellipse(px + (h % 16) + 6, py + TILE - (h2 % 8) - 4, 2, 1.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(190,186,176,0.7)';
+          ctx.beginPath();
+          ctx.ellipse(px + (h2 % 18) + 5, py + TILE - (h % 10) - 6, 1.5, 1.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(px + ((h + h2) % 20) + 4, py + TILE - ((h * 2) % 12) - 5, 2, 1.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
   }
@@ -302,6 +403,41 @@ function drawGame(ctx) {
         ctx.moveTo(px + 4, fy);
         ctx.lineTo(px + TILE - 4, fy);
         ctx.stroke();
+      }
+      // Stone border on outer edges of farm blocks
+      // Check four neighbors: up, down, left, right
+      const up = ty === 0 || !grid[ty - 1][tx].farm;
+      const down = ty === ROWS - 1 || !grid[ty + 1][tx].farm;
+      const left = tx === 0 || !grid[ty][tx - 1].farm;
+      const right = tx === COLS - 1 || !grid[ty][tx + 1].farm;
+      ctx.fillStyle = '#cfc4ae';
+      if (up) {
+        for (let sx = px + 2; sx < px + TILE - 2; sx += 7) {
+          ctx.beginPath();
+          ctx.arc(sx, py + 2, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      if (down) {
+        for (let sx = px + 2; sx < px + TILE - 2; sx += 7) {
+          ctx.beginPath();
+          ctx.arc(sx, py + TILE - 4, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      if (left) {
+        for (let sy = py + 2; sy < py + TILE - 2; sy += 7) {
+          ctx.beginPath();
+          ctx.arc(px + 2, sy, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      if (right) {
+        for (let sy = py + 2; sy < py + TILE - 2; sy += 7) {
+          ctx.beginPath();
+          ctx.arc(px + TILE - 4, sy, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       // Crops by stage - richer, more saturated colors
       const s = cell.farm.stage;
@@ -507,12 +643,12 @@ function drawGame(ctx) {
       // Roof ridge
       ctx.fillStyle = '#e07a3a';
       ctx.fillRect(bx + 4, by + 3, bw - 8, 2);
+      // Roof texture
+      roofTexture(ctx, bx, bw, by + 2, 9);
       // Door
-      ctx.fillStyle = '#4a2e15';
-      ctx.fillRect(bx + bw/2 - 6, by + bh - 16, 12, 16);
+      drawDoor(ctx, bx + bw/2 - 6, by + bh - 16, 12, 16);
       // Window
-      ctx.fillStyle = '#ffe9a8';
-      ctx.fillRect(bx + 8, by + 16, 8, 8);
+      drawWindow(ctx, bx + 8, by + 16, 8, 8);
       // Chimney
       ctx.fillStyle = '#8a6a48';
       ctx.fillRect(bx + bw - 16, by - 2, 7, 10);
@@ -555,9 +691,10 @@ function drawGame(ctx) {
       // Roof - plum-brown (distinct saturated hue)
       ctx.fillStyle = ['#6e3a4e', '#8a4a5a', '#54333a'][roofVariant(b)];
       ctx.fillRect(bx, by + 2, bw, 10);
+      // Roof texture
+      roofTexture(ctx, bx, bw, by + 2, 10);
       // Wide door
-      ctx.fillStyle = '#4a2e15';
-      ctx.fillRect(bx + bw/2 - 10, by + bh - 18, 20, 18);
+      drawDoor(ctx, bx + bw/2 - 10, by + bh - 18, 20, 18);
       // Sacks
       ctx.fillStyle = '#d9b878';
       [bx + bw/2 - 12, bx + bw/2, bx + bw/2 + 12].forEach(sx => {
@@ -573,6 +710,8 @@ function drawGame(ctx) {
         ctx.fillStyle = gi % 2 ? '#f5f0e6' : '#e0a526';
         ctx.fillRect(bx + 8 + gi * 13, by + 22, 13, 5);
       }
+      // Small window
+      drawWindow(ctx, bx + 8, by + 32, 8, 8);
       // Dark band under sign
       ctx.fillStyle = 'rgba(0,0,0,0.18)';
       ctx.fillRect(bx + 2, by + 12, bw - 4, 3);
@@ -607,6 +746,8 @@ function drawGame(ctx) {
       // Roof - teal-slate (distinct saturated hue)
       ctx.fillStyle = ['#3a7a7a', '#4aaaaa', '#2a6a6a'][roofVariant(b)];
       ctx.fillRect(bx, by + 2, bw, 9);
+      // Roof texture
+      roofTexture(ctx, bx, bw, by + 2, 9);
       // Open front
       ctx.fillStyle = '#3a2410';
       ctx.fillRect(bx + bw/2 - 12, by + bh - 18, 24, 18);
@@ -615,6 +756,8 @@ function drawGame(ctx) {
         ctx.fillStyle = wi % 2 ? '#f5f0e6' : '#2a7a7a';
         ctx.fillRect(bx + 8 + wi * 13, by + bh - 24, 13, 5);
       }
+      // Small window
+      drawWindow(ctx, bx + bw - 17, by + 17, 8, 8);
       // Plank piles
       ctx.fillStyle = '#d9b878';
       ctx.fillRect(bx + 5, by + bh - 8, 14, 3);
@@ -630,11 +773,17 @@ function drawGame(ctx) {
       // Roof - ochre (distinct saturated hue)
       ctx.fillStyle = ['#c07a2a', '#d48a3a', '#a86a1a'][roofVariant(b)];
       ctx.fillRect(bx, by + 2, bw, 9);
+      // Roof texture
+      roofTexture(ctx, bx, bw, by + 2, 9);
       // Awning
       for (var ai = 0; ai < 5; ai++) {
         ctx.fillStyle = ai % 2 ? '#c0392b' : '#f5f0e6';
         ctx.fillRect(bx + 6 + ai * 10, by + bh - 20, 10, 5);
       }
+      // Door
+      drawDoor(ctx, bx + bw/2 - 6, by + bh - 16, 12, 16);
+      // Window
+      drawWindow(ctx, bx + 10, by + 18, 9, 9);
       // Bread sign
       ctx.fillStyle = '#e0a526';
       ctx.beginPath();
@@ -656,13 +805,13 @@ function drawGame(ctx) {
       // Ridge
       ctx.fillStyle = '#8a5f30';
       ctx.fillRect(bx + 4, by + 2, bw - 8, 2);
+      // Roof texture
+      roofTexture(ctx, bx, bw, by + 1, 11);
       // Door
-      ctx.fillStyle = '#4a2e15';
-      ctx.fillRect(bx + bw/2 - 6, by + bh - 16, 12, 16);
+      drawDoor(ctx, bx + bw/2 - 6, by + bh - 16, 12, 16);
       // Windows
-      ctx.fillStyle = '#ffe9a8';
-      ctx.fillRect(bx + 7, by + 18, 8, 8);
-      ctx.fillRect(bx + bw - 15, by + 18, 8, 8);
+      drawWindow(ctx, bx + 7, by + 18, 8, 8);
+      drawWindow(ctx, bx + bw - 15, by + 18, 8, 8);
       // Flower box
       ctx.fillStyle = '#c0392b';
       ctx.fillRect(bx + 6, by + 27, 10, 3);
@@ -856,6 +1005,58 @@ function drawGame(ctx) {
     ctx.fillStyle = 'rgba(10,14,46,' + dark + ')';
     ctx.fillRect(0, 0, COLS * TILE, ROWS * TILE);
   }
+
+  // Dusk/night window glow
+  if (dark > 0.02) {
+    const glowA = Math.min(1, dark / 0.30);
+    for (const b of buildings) {
+      if (!b.done) continue;
+      const bx = b.x * TILE, by = b.y * TILE;
+      const bw = b.w * TILE, bh = b.h * TILE;
+      const t = b.type;
+      let spots = [];
+      if (t === 'hut') {
+        spots = [[bx + 12, by + 20]];
+      } else if (t === 'house') {
+        spots = [[bx + 11, by + 22], [bx + bw - 11, by + 22]];
+      } else if (t === 'bakery') {
+        spots = [[bx + 14, by + 22]];
+      } else if (t === 'granary') {
+        spots = [[bx + 12, by + 36]];
+      } else if (t === 'workshop') {
+        spots = [[bx + bw / 2, by + bh - 9]];
+      }
+      for (const [gx, gy] of spots) {
+        // Radial gradient glow
+        const grad = ctx.createRadialGradient(gx, gy, 0, gx, gy, 17);
+        grad.addColorStop(0, 'rgba(255,196,92,' + (0.55 * glowA) + ')');
+        grad.addColorStop(1, 'rgba(255,150,50,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(gx, gy, 17, 0, Math.PI * 2);
+        ctx.fill();
+        // Bright core rect
+        ctx.fillStyle = 'rgba(255,226,150,' + (0.85 * glowA) + ')';
+        ctx.fillRect(gx - 3, gy - 3, 6, 6);
+      }
+    }
+  }
+
+  // Warm wash + vignette (tints the world but not actors)
+  // Warm wash: vertical gradient over whole map
+  const warmWash = ctx.createLinearGradient(0, 0, 0, ROWS * TILE);
+  warmWash.addColorStop(0, 'rgba(255,186,92,0.05)');
+  warmWash.addColorStop(1, 'rgba(122,66,22,0.06)');
+  ctx.fillStyle = warmWash;
+  ctx.fillRect(0, 0, COLS * TILE, ROWS * TILE);
+  // Vignette: radial gradient centered on map center
+  const cx = COLS * TILE / 2;
+  const cy = ROWS * TILE / 2;
+  const vignette = ctx.createRadialGradient(cx, cy, ROWS * TILE * 0.45, cx, cy, COLS * TILE * 0.62);
+  vignette.addColorStop(0, 'rgba(43,24,8,0)');
+  vignette.addColorStop(1, 'rgba(43,24,8,0.15)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, COLS * TILE, ROWS * TILE);
 
   // Animals
   const animals = G.animals || [];
