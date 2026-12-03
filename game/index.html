@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sahara Settlers — a tiny oasis colony sim</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="topbar">
+    <span id="game-title">Sahara Settlers</span>
+    <div id="resources">
+      <span class="chip">Wood <span id="res-wood">0</span></span>
+      <span class="chip">Food <span id="res-food">0</span></span>
+      <span class="chip">Stone <span id="res-stone">0</span></span>
+      <span class="chip">Water <span id="res-water">0</span></span>
+      <span class="chip">People <span id="res-pop">0</span></span>
+    </div>
+    <div id="clockbox">
+      <span id="day-label">Day 1</span>
+      <span id="season-label">Spring</span>
+      <span id="phase-label">Morning</span>
+    </div>
+    <div id="speedbox">
+      <button id="btn-pause">Pause</button>
+      <button data-speed="1">1x</button>
+      <button data-speed="2">2x</button>
+      <button data-speed="4">4x</button>
+    </div>
+    <button id="btn-build">Build (B)</button>
+  </div>
+  <div id="wrap">
+    <canvas id="game" width="1280" height="672"></canvas>
+    <div id="buildmenu" class="hidden">
+      <div id="buildmenu-title">BUILD — choose, then click the map</div>
+      <div id="build-items"></div>
+    </div>
+    <div id="inspector" class="hidden"></div>
+  </div>
+  <div id="hintbar">Click a colonist or building to inspect · B build menu · Space pause · 1/2/3 speed · Esc cancel</div>
+  <div id="toast"></div>
+  <script src="js/world.js"></script>
+  <script src="js/buildings.js"></script>
+  <script src="js/colonists.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
