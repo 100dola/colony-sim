@@ -1,8 +1,8 @@
 var COLONIST_NAMES = ['Yassine','Amira','Karim','Layla','Omar','Sana','Bilal','Nour','Tariq','Hiba'];
 
-var JOB_COLORS = { woodcutter:'#43a047', farmer:'#e0a526', quarryman:'#7e8ca3', hauler:'#4d96ff' };
+var JOB_COLORS = { woodcutter:'#43a047', farmer:'#e0a526', quarryman:'#7e8ca3', hauler:'#4d96ff', crafter:'#8e44ad', baker:'#e67e22' };
 
-var CARRY_GAIN = { wood:2, stone:2, food:3, water:2 };
+var CARRY_GAIN = { wood:2, stone:2, food:3, water:2, planks:2, bread:2 };
 
 function makeColonist(name, job, tx, ty) {
   return {
@@ -126,21 +126,21 @@ function chooseTask(c) {
     return;
   }
 
-  if (c.hunger > 70 && G.res.food > 0) {
+  if (c.hunger > 70 && (G.res.food > 0 || G.res.bread > 0)) {
     var granary = findBuilding('granary', true);
     if (granary && pathToBuilding(c, granary)) {
       startTask(c, 'eat', 1.2, granary.x, granary.y);
       return;
-    } else if (c.hunger > 85) {
-      G.res.food--;
-      c.hunger = 8;
+    } else if (c.hunger > 85 && (G.res.food > 0 || G.res.bread > 0)) {
+      if (G.res.bread > 0) { G.res.bread--; c.hunger = 4; }
+      else { G.res.food--; c.hunger = 8; }
       return;
     }
   }
 
   var night = (G.tod > 0.86 || G.tod < 0.18);
   if (night && c.energy < 55) {
-    var hut = findBuilding('hut', true);
+    var hut = findSleepBuilding();
     if (hut && pathToBuilding(c, hut)) {
       startTask(c, 'sleep', 999, hut.x, hut.y);
       return;
@@ -197,6 +197,18 @@ function chooseTask(c) {
     var pond = findNearestCell(c, function(cell) { return cell.t === 'water'; });
     if (pond && pathToAdjacent(c, pond[0], pond[1])) {
       startTask(c, 'fetch', 1.4, pond[0], pond[1]);
+      return;
+    }
+  } else if (c.job === 'crafter') {
+    var shop = findBuilding('workshop', true);
+    if (shop && G.res.wood > 0 && pathToBuilding(c, shop)) {
+      startTask(c, 'craft', 3.0, shop.x, shop.y);
+      return;
+    }
+  } else if (c.job === 'baker') {
+    var bakery = findBuilding('bakery', true);
+    if (bakery && G.res.food > 0 && pathToBuilding(c, bakery)) {
+      startTask(c, 'bake', 3.0, bakery.x, bakery.y);
       return;
     }
   }
@@ -294,13 +306,21 @@ function completeTask(c) {
       break;
     case 'deliver':
       if (c.carry) {
-        G.res[c.carry] += CARRY_GAIN[c.carry];
+        var gain = CARRY_GAIN[c.carry];
+        G.res[c.carry] += gain;
+        if (G.popups) G.popups.push({ x: c.x, y: c.y - 26, text: '+' + gain + ' ' + c.carry, color: '#ffffff', t: 0 });
         c.carry = null;
       }
       break;
     case 'eat':
-      if (G.res.food > 0) G.res.food--;
-      c.hunger = 8;
+      if (G.res.bread > 0) { G.res.bread--; c.hunger = 4; }
+      else if (G.res.food > 0) { G.res.food--; c.hunger = 8; }
+      break;
+    case 'craft':
+      if (G.res.wood > 0) { G.res.wood--; c.carry = 'planks'; }
+      break;
+    case 'bake':
+      if (G.res.food > 0) { G.res.food--; c.carry = 'bread'; }
       break;
     case 'build':
       break;
@@ -337,6 +357,7 @@ function updateColonists(dt) {
           task.bld.progress += dt / def.build;
           if (task.bld.progress >= 1) {
             finishBuilding(task.bld);
+            if (G.popups) G.popups.push({ x: task.bld.x * TILE + task.bld.w * TILE / 2, y: task.bld.y * TILE - 6, text: BUILDINGS[task.bld.type].name + ' built!', color: '#ffe9a8', t: 0 });
             completeTask(c);
           }
         }
@@ -344,6 +365,58 @@ function updateColonists(dt) {
         c.workT -= dt;
         if (c.workT <= 0) completeTask(c);
       }
+    }
+  }
+  updatePopups(dt);
+  updateAnimals(dt);
+}
+
+function updatePopups(dt) {
+  if (!G.popups) return;
+  for (var i = G.popups.length - 1; i >= 0; i--) {
+    G.popups[i].t += dt;
+    if (G.popups[i].t > 1.4) G.popups.splice(i, 1);
+  }
+}
+
+function makeAnimal(kind, tx, ty) {
+  return { kind: kind, x: tx * TILE + 16, y: ty * TILE + 16, path: [], waitT: G.rand() * 3, hop: G.rand() * 10, speed: kind === 'goat' ? 34 : 48 };
+}
+
+function spawnAnimals() {
+  G.animals.push(makeAnimal('goat', 5, 6));
+  G.animals.push(makeAnimal('goat', 8, 14));
+  G.animals.push(makeAnimal('chicken', 18, 12));
+  G.animals.push(makeAnimal('chicken', 21, 12));
+  G.animals.push(makeAnimal('chicken', 16, 15));
+}
+
+function updateAnimals(dt) {
+  if (!G.animals) return;
+  for (var i = 0; i < G.animals.length; i++) {
+    var a = G.animals[i];
+    a.hop += dt * 6;
+    if (a.path.length === 0) {
+      a.waitT -= dt;
+      if (a.waitT <= 0) {
+        a.waitT = 2 + G.rand() * 4;
+        var at = [Math.floor(a.x / TILE), Math.floor(a.y / TILE)];
+        for (var attempt = 0; attempt < 6; attempt++) {
+          var rx = at[0] + Math.floor(G.rand() * 9) - 4;
+          var ry = at[1] + Math.floor(G.rand() * 9) - 4;
+          if (inBounds(rx, ry) && isPassable(rx, ry)) {
+            var p = bfsPath(at[0], at[1], function (x, y) { return x === rx && y === ry; });
+            if (p && p.length > 0) { a.path = p; break; }
+          }
+        }
+      }
+    } else {
+      var wp = a.path[0];
+      var tx = wp[0] * TILE + TILE / 2, ty = wp[1] * TILE + TILE / 2;
+      var dx = tx - a.x, dy = ty - a.y;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist <= 2) { a.x = tx; a.y = ty; a.path.shift(); }
+      else { a.x += (dx / dist) * a.speed * dt; a.y += (dy / dist) * a.speed * dt; }
     }
   }
 }

@@ -30,7 +30,8 @@ function buildMenuItems() {
     var btn = document.createElement('button');
     btn.className = 'build-item';
     btn.dataset.type = key;
-    btn.innerHTML = '<b>' + def.name + '</b> <span class="cost">' + costText(def.cost) + '</span><br><small>' + def.desc + '</small>';
+    btn.innerHTML = '<span class="bicon">' + (def.icon || '') + '</span><b>' + def.name + '</b> <span class="cost">' + costText(def.cost) + '</span><br><small>' + def.desc + '</small>';
+    btn.title = def.desc + ' — costs ' + costText(def.cost);
     btn.addEventListener('click', function (e) {
       selectBuildType(e.currentTarget.dataset.type);
     });
@@ -68,6 +69,8 @@ function refreshUI() {
   document.getElementById('res-food').textContent = G.res.food;
   document.getElementById('res-stone').textContent = G.res.stone;
   document.getElementById('res-water').textContent = G.res.water;
+  document.getElementById('res-planks').textContent = G.res.planks;
+  document.getElementById('res-bread').textContent = G.res.bread;
   document.getElementById('res-pop').textContent = G.colonists.length;
   document.getElementById('day-label').textContent = 'Day ' + G.day;
   document.getElementById('season-label').textContent = G.season;
@@ -85,7 +88,33 @@ function refreshUI() {
     btn.disabled = !affordable;
     btn.classList.toggle('selected', G.buildType === btn.dataset.type);
   }
+  updateRoster();
+  updateAlert();
 }
+
+function updateAlert() {
+  var el = document.getElementById('alertbar');
+  if (!el) return;
+  if (G.res.food <= 0 && G.res.bread <= 0) { el.textContent = '⚠ No food left — colonists are going hungry!'; el.classList.remove('hidden'); }
+  else if (G.res.food + G.res.bread < 6) { el.textContent = '⚠ Food is running low'; el.classList.remove('hidden'); }
+  else el.classList.add('hidden');
+}
+function updateRoster() {
+  G.rosterTick = (G.rosterTick || 0) + 1;
+  if (G.rosterTick % 12 !== 1) return;
+  var box = document.getElementById('roster-rows');
+  if (!box) return;
+  var html = '';
+  for (var i = 0; i < G.colonists.length; i++) {
+    var c = G.colonists[i];
+    html += '<div class="rrow"><span class="rdot" style="background:' + (JOB_COLORS[c.job] || '#888') + '"></span>' +
+      '<span class="rname">' + c.name + '</span> <span class="rtask">' + taskLabel(c) + '</span><br>' +
+      '🍽<span class="rbar"><div style="width:' + Math.round(100 - c.hunger) + '%;background:#e0a526"></div></span>' +
+      ' ⚡<span class="rbar"><div style="width:' + Math.round(c.energy) + '%;background:#4d96ff"></div></span></div>';
+  }
+  box.innerHTML = html;
+}
+
 function taskLabel(c) {
   if (c.task && c.task.kind === 'deliver' && c.carry) return 'Carrying ' + c.carry;
   if (!c.task) return c.state === 'work' ? 'Working' : 'Resting';
@@ -100,6 +129,8 @@ function taskLabel(c) {
     case 'build': return 'Building';
     case 'sleep': return 'Sleeping';
     case 'wander': return 'Wandering';
+    case 'craft': return 'Sawing planks';
+    case 'bake': return 'Baking bread';
     default: return 'Working';
   }
 }
@@ -118,8 +149,8 @@ function hideInspector() {
 function inspectorForColonist(c) {
   return '<b>' + c.name + '</b> — ' + c.job +
     '<br>Status: ' + taskLabel(c) +
-    '<br>Hunger: ' + Math.round(c.hunger) + '%' +
-    '<br>Energy: ' + Math.round(c.energy) + '%' +
+    '<br>Hunger <span class="bar"><div style="width:' + Math.round(100 - c.hunger) + '%;background:#e0a526"></div></span> ' + Math.round(100 - c.hunger) + '%' +
+    '<br>Energy <span class="bar"><div style="width:' + Math.round(c.energy) + '%;background:#4d96ff"></div></span> ' + Math.round(c.energy) + '%' +
     (c.carry ? '<br>Carrying: ' + c.carry : '');
 }
 

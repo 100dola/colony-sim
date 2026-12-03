@@ -37,7 +37,7 @@ function generateWorld(seed) {
   for (var y = 0; y < ROWS; y++) {
     G.grid[y] = new Array(COLS);
     for (var x = 0; x < COLS; x++) {
-      G.grid[y][x] = { t: 'sand', shade: 0.85 + G.rand() * 0.3, tree: null, rock: null, farm: null, bld: null };
+      G.grid[y][x] = { t: 'sand', shade: 0.85 + G.rand() * 0.3, tree: null, rock: null, farm: null, bld: null, tuft: 0, flower: false, pebble: false, shore: false };
     }
   }
 
@@ -47,6 +47,17 @@ function generateWorld(seed) {
       var dx = (x + 0.5 - cx) / rx;
       var dy = (y + 0.5 - cy) / ry;
       if (dx * dx + dy * dy <= 1) G.grid[y][x].t = 'water';
+    }
+  }
+
+  for (var y = 0; y < ROWS; y++) {
+    for (var x = 0; x < COLS; x++) {
+      if (G.grid[y][x].t === 'water') continue;
+      var near = [[1,0],[-1,0],[0,1],[0,-1]];
+      for (var n = 0; n < 4; n++) {
+        var nx = x + near[n][0], ny = y + near[n][1];
+        if (nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS && G.grid[ny][nx].t === 'water') G.grid[y][x].shore = true;
+      }
     }
   }
 
@@ -76,8 +87,28 @@ function generateWorld(seed) {
   for (var y = 4; y <= 17; y++) {
     if (G.grid[y][20].t === 'sand') G.grid[y][20].t = 'path';
   }
+  for (var x = 12; x <= 27; x++) {
+    var pc = G.grid[15][x];
+    if (pc.t === 'sand' || pc.t === 'grass') pc.t = 'path';
+  }
 
-  for (var i = 0; i < 16; i++) {
+  var groves = 0;
+  for (var g = 0; g < 40 && groves < 5; g++) {
+    var gx2 = Math.floor(G.rand() * COLS);
+    var gy2 = Math.floor(G.rand() * ROWS);
+    var gc = G.grid[gy2][gx2];
+    if (gc.t !== 'grass' || gc.tree !== null) continue;
+    groves++;
+    var count = 3 + Math.floor(G.rand() * 3);
+    for (var k = 0; k < count; k++) {
+      var px2 = gx2 + Math.floor(G.rand() * 5) - 2;
+      var py2 = gy2 + Math.floor(G.rand() * 5) - 2;
+      if (px2 < 0 || px2 >= COLS || py2 < 0 || py2 >= ROWS) continue;
+      var cell2 = G.grid[py2][px2];
+      if ((cell2.t === 'grass' || cell2.t === 'sand') && cell2.tree === null && cell2.rock === null) cell2.tree = 3;
+    }
+  }
+  for (var i = 0; i < 9; i++) {
     var tx = Math.floor(G.rand() * COLS);
     var ty = Math.floor(G.rand() * ROWS);
     var c = G.grid[ty][tx];
@@ -97,6 +128,19 @@ function generateWorld(seed) {
     for (var x = 15; x <= 25; x++) {
       G.grid[y][x].tree = null;
       G.grid[y][x].rock = null;
+    }
+  }
+
+  for (var y = 0; y < ROWS; y++) {
+    for (var x = 0; x < COLS; x++) {
+      var dc = G.grid[y][x];
+      if (dc.t === 'grass') {
+        var r = G.rand();
+        dc.tuft = r < 0.35 ? 0 : (r < 0.8 ? 1 : 2);
+        dc.flower = G.rand() < 0.12;
+      } else if (dc.t === 'sand') {
+        dc.pebble = G.rand() < 0.14;
+      }
     }
   }
 }

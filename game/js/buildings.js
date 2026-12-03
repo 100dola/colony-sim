@@ -1,9 +1,14 @@
 var BUILDINGS = {
-  hut: { name: 'Mudbrick Hut', cost: { wood: 10 }, w: 2, h: 2, build: 6, desc: 'Sleeps two colonists' },
-  farm: { name: 'Farm Plot', cost: { wood: 4 }, w: 3, h: 2, build: 4, desc: 'Grows wheat for food' },
-  well: { name: 'Oasis Well', cost: { stone: 8 }, w: 2, h: 2, build: 8, desc: 'Fetch water for the colony' },
-  granary: { name: 'Granary', cost: { wood: 14, stone: 6 }, w: 3, h: 2, build: 10, desc: 'Stores harvest and goods' },
-  palm: { name: 'Plant Palm', cost: { water: 3 }, w: 1, h: 1, build: 2, desc: 'A future palm to harvest' }
+  hut: { name: 'Mudbrick Hut', icon: '⌂', cost: { wood: 10 }, w: 2, h: 2, build: 6, desc: 'Sleeps two colonists' },
+  farm: { name: 'Farm Plot', icon: '🌾', cost: { wood: 4 }, w: 3, h: 2, build: 4, desc: 'Grows wheat for food' },
+  well: { name: 'Oasis Well', icon: '💧', cost: { stone: 8 }, w: 2, h: 2, build: 8, desc: 'Fetch water for the colony' },
+  granary: { name: 'Granary', icon: '🏺', cost: { wood: 14, stone: 6 }, w: 3, h: 2, build: 10, desc: 'Stores harvest and goods' },
+  palm: { name: 'Plant Palm', icon: '🌴', cost: { water: 3 }, w: 1, h: 1, build: 2, desc: 'A future palm to harvest' },
+  workshop: { name: 'Workshop', icon: '🔨', cost: { wood: 14, stone: 4 }, w: 3, h: 2, build: 12, desc: 'Saws wood into planks' },
+  bakery: { name: 'Bakery', icon: '🍞', cost: { wood: 10, stone: 6 }, w: 2, h: 2, build: 9, desc: 'Bakes wheat into bread' },
+  house: { name: 'Large House', icon: '🏠', cost: { wood: 18, stone: 6 }, w: 2, h: 3, build: 12, desc: 'Sleeps four colonists' },
+  fountain: { name: 'Fountain', icon: '⛲', cost: { stone: 12 }, w: 2, h: 2, build: 10, desc: 'A lovely oasis fountain' },
+  wall: { name: 'Brick Wall', icon: '🧱', cost: { wood: 2 }, w: 1, h: 1, build: 2, desc: 'A mudbrick wall segment' }
 };
 
 function costText(cost) {
@@ -93,4 +98,10 @@ function updateFarms(dt) {
       }
     }
   }
+}
+
+function findSleepBuilding() {
+  var hut = findBuilding('hut', true);
+  if (hut) return hut;
+  return findBuilding('house', true);
 }
