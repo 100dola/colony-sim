@@ -133,3 +133,22 @@ canvas#game {
 #alertbar { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: rgba(150,30,20,0.92); color: #fff; padding: 5px 14px; border-radius: 6px; font-size: 13px; font-weight: bold; z-index: 6; box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
 .bar { width: 130px; height: 7px; background: rgba(0,0,0,0.25); border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle; }
 .bar > div { height: 100%; }
+
+/* Phone adaptation: on narrow screens wrap the top bar and shrink the
+   fixed 1280px stage so the whole game fits a phone. Desktop rendering
+   at 1024px and wider is untouched. */
+button, canvas#game { touch-action: manipulation; }
+@media (max-width: 1023px) {
+  body { overflow-x: hidden; }
+  #topbar { flex-wrap: wrap; }
+  #wrap { margin: 0; transform-origin: top left; }
+}
+@media (min-width: 701px) and (max-width: 1023px) {
+  #wrap { transform: scale(0.54); height: 363px; }
+}
+@media (min-width: 481px) and (max-width: 700px) {
+  #wrap { transform: scale(0.36); height: 242px; }
+}
+@media (max-width: 480px) {
+  #wrap { transform: scale(0.28); height: 189px; }
+}
