@@ -190,7 +190,7 @@ function initGame() {
   else if (shot === 'work' || shot === 'late') { G.res.wood = 52; G.res.food = 38; G.res.stone = 22; G.res.water = 22; G.res.planks = 4; G.res.bread = 3; }
   pregrowFarms(shot === 'late' || shot === 'mature' ? 5 : 2, shot === 'late' || shot === 'mature' ? 21 : 14);
   if (shot === 'mature') {
-    spawnColonists(['woodcutter', 'woodcutter', 'woodcutter', 'farmer', 'farmer', 'farmer', 'quarryman', 'quarryman', 'hauler', 'hauler', 'hauler', 'crafter', 'baker']);
+    spawnColonists(['woodcutter', 'woodcutter', 'woodcutter', 'woodcutter', 'farmer', 'farmer', 'farmer', 'farmer', 'quarryman', 'quarryman', 'hauler', 'hauler', 'hauler', 'hauler', 'crafter', 'baker']);
   } else if (shot === 'work' || shot === 'late') {
     spawnColonists(['woodcutter', 'woodcutter', 'farmer', 'farmer', 'farmer', 'quarryman', 'hauler', 'hauler', 'hauler', 'crafter', 'baker']);
   } else {
@@ -206,6 +206,13 @@ function initGame() {
   if (ff > 0) {
     var ffSteps = Math.floor(ff / 0.05);
     for (var fi = 0; fi < ffSteps; fi++) stepGame(0.05);
+  }
+
+  if (shot === 'mature') {
+    G.popups.push({ x: 496, y: 246, text: '+2 planks', color: '#ffe9a8', t: -60 });
+    G.popups.push({ x: 560, y: 498, text: '+3 food', color: '#fff', t: -60 });
+    G.popups.push({ x: 1104, y: 306, text: '+2 stone', color: '#fff', t: -60 });
+    G.popups.push({ x: 752, y: 246, text: '+1 bread', color: '#ffe9a8', t: -60 });
   }
 
   canvasEl = document.getElementById('game');

@@ -1,3 +1,11 @@
+// Shadow helper: draws a soft ellipse at the base of an object
+function drawShadow(ctx, x, y, w, h) {
+  ctx.fillStyle = 'rgba(59,42,18,0.28)';
+  ctx.beginPath();
+  ctx.ellipse(x + w / 2, y + h + 2, Math.max(w, h) * 0.45, Math.max(w, h) * 0.14, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 function drawDeco(ctx) {
   const TILE = 32;
   for (let ty = 0; ty < G.rows; ty++) {
@@ -7,6 +15,8 @@ function drawDeco(ctx) {
       const px = tx * TILE, py = ty * TILE;
       const v = (tx * 5 + ty * 9) % 4;
       if (cell.deco === 'crates') {
+        // Shadow for crates
+        drawShadow(ctx, px, py, TILE, TILE);
         ctx.fillStyle = '#a9743f';
         ctx.fillRect(px + 4, py + 16, 13, 13);
         ctx.fillRect(px + 17, py + 20, 11, 9);
@@ -44,6 +54,8 @@ function drawDeco(ctx) {
         ctx.closePath();
         ctx.fill();
       } else if (cell.deco === 'cart') {
+        // Shadow for cart
+        drawShadow(ctx, px, py, TILE, TILE);
         ctx.fillStyle = '#8a5a33';
         ctx.fillRect(px + 5, py + 12, 20, 10);
         ctx.fillStyle = '#d9b878';
@@ -61,6 +73,8 @@ function drawDeco(ctx) {
           ctx.fill();
         });
       } else if (cell.deco === 'stall') {
+        // Shadow for market stall
+        drawShadow(ctx, px, py, TILE, TILE);
         ctx.fillStyle = '#7a4a21';
         ctx.fillRect(px + 4, py + 10, 3, 18);
         ctx.fillRect(px + 25, py + 10, 3, 18);
@@ -77,6 +91,8 @@ function drawDeco(ctx) {
         ctx.fillStyle = '#e0a526';
         ctx.beginPath(); ctx.arc(px + 23, py + 18, 2.5, 0, Math.PI * 2); ctx.fill();
       } else if (cell.deco === 'sacks') {
+        // Shadow for sacks
+        drawShadow(ctx, px, py, TILE, TILE);
         ctx.fillStyle = '#d9b878';
         [[11, 23, 7], [21, 24, 6], [16, 17, 5]].forEach(([cx, cy, r]) => {
           ctx.beginPath();
@@ -195,51 +211,76 @@ function drawGame(ctx) {
     }
   }
 
-  // Ground decoration: pebbles, tufts, flowers
+  // Ground decoration: deterministic micro-texture on every sand/grass cell
   for (let ty = 0; ty < ROWS; ty++) {
     for (let tx = 0; tx < COLS; tx++) {
       const cell = grid[ty][tx];
       const px = tx * TILE, py = ty * TILE;
-      // Pebbles
-      if (cell.pebble) {
-        const hx = (tx * 37 + ty * 17) % 18 + 5;
-        const hy = (tx * 23 + ty * 41) % 18 + 6;
-        ctx.fillStyle = 'rgba(120,110,95,0.55)';
-        ctx.beginPath();
-        ctx.ellipse(px + hx, py + hy, 2.5, 2.5, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(px + hx + 7, py + hy + 5, 1.8, 1.8, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      // Tufts
-      if (cell.tuft > 0) {
-        ctx.strokeStyle = '#4c8a3f';
-        ctx.lineWidth = 1.6;
-        for (let k = 0; k < 2 + cell.tuft; k++) {
+      const h = (tx * 37 + ty * 17) % 32; // hash for deterministic placement
+      const h2 = (tx * 23 + ty * 41) % 32;
+
+      if (cell.t === 'sand') {
+        // Pebble dots (every 2-3 cells)
+        if ((tx + ty * 2) % 3 === 0) {
+          const px1 = px + (h % 18) + 4;
+          const py1 = py + (h2 % 18) + 5;
+          ctx.fillStyle = 'rgba(110,100,85,0.55)';
           ctx.beginPath();
-          ctx.moveTo(px + 8 + k * 7 + (tx % 3), py + 26);
-          ctx.lineTo(px + 6 + k * 7 + (tx % 3), py + 16 - cell.tuft * 2);
+          ctx.ellipse(px1, py1, 2, 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // second pebble occasionally
+          if ((tx * 2 + ty) % 5 === 0) {
+            ctx.beginPath();
+            ctx.ellipse(px1 + 7, py1 + 4, 1.5, 1.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        // Dry grass speckles (every ~3 cells)
+        if ((tx * 3 + ty) % 4 === 0) {
+          ctx.strokeStyle = 'rgba(140,125,95,0.45)';
+          ctx.lineWidth = 1;
+          for (let k = 0; k < 2; k++) {
+            const gx = px + ((h + k * 11) % 20) + 4;
+            const gy = py + ((h2 + k * 7) % 18) + 8;
+            ctx.beginPath();
+            ctx.moveTo(gx, gy + 2);
+            ctx.lineTo(gx - 1, gy - 3);
+            ctx.stroke();
+          }
+        }
+      } else if (cell.t === 'grass') {
+        // Small tufts (every 2-3 cells)
+        if ((tx + ty * 2) % 3 === 0) {
+          ctx.strokeStyle = '#3d7a2f';
+          ctx.lineWidth = 1;
+          for (let k = 0; k < 3; k++) {
+            const gx = px + ((h + k * 9) % 20) + 4;
+            const gy = py + ((h2 + k * 5) % 18) + 8;
+            ctx.beginPath();
+            ctx.moveTo(gx, gy + 2);
+            ctx.lineTo(gx - 1, gy - 4);
+            ctx.stroke();
+          }
+          // lighter highlight tuft
+          ctx.strokeStyle = '#6abf5e';
+          const gx2 = px + (h % 20) + 6;
+          const gy2 = py + (h2 % 18) + 10;
+          ctx.beginPath();
+          ctx.moveTo(gx2, gy2 + 1);
+          ctx.lineTo(gx2, gy2 - 3);
           ctx.stroke();
         }
-      }
-      // Flowers
-      if (cell.flower) {
-        const petalColors = ['#e86a92', '#f5f0e6', '#f2b04d'];
-        const pc = petalColors[(tx + ty) % 3];
-        ctx.fillStyle = pc;
-        for (let fi = 0; fi < 5; fi++) {
-          const ang = fi * 72 * Math.PI / 180;
-          const rx = px + 20 + Math.cos(ang) * 3;
-          const ry = py + 10 + Math.sin(ang) * 3;
+        // Tiny flower dots (every ~4 cells)
+        if ((tx * 2 + ty * 3) % 5 === 0) {
+          const flowerColors = ['#e86a92', '#f5f0e6', '#f2b04d', '#fff', '#ffb8c8'];
+          const fc = flowerColors[(tx * 7 + ty * 11) % flowerColors.length];
+          const fx = px + (h % 22) + 4;
+          const fy = py + (h2 % 18) + 6;
+          ctx.fillStyle = fc;
           ctx.beginPath();
-          ctx.arc(rx, ry, 1.8, 0, Math.PI * 2);
+          ctx.arc(fx, fy, 1.5, 0, Math.PI * 2);
           ctx.fill();
         }
-        ctx.fillStyle = '#f7d154';
-        ctx.beginPath();
-        ctx.arc(px + 20, py + 10, 1.4, 0, Math.PI * 2);
-        ctx.fill();
       }
     }
   }
@@ -262,15 +303,15 @@ function drawGame(ctx) {
         ctx.lineTo(px + TILE - 4, fy);
         ctx.stroke();
       }
-      // Crops by stage
+      // Crops by stage - richer, more saturated colors
       const s = cell.farm.stage;
       if (s === 0) {
-        // Tilled: 4 tiny dots
-        ctx.fillStyle = '#6f4525';
+        // Tilled: 4 tiny dots (richer soil tone)
+        ctx.fillStyle = '#5d3a1a';
         [[8,8],[24,8],[8,24],[24,24]].forEach(([dx,dy]) => ctx.fillRect(px+dx, py+dy, 2, 2));
       } else if (s === 1) {
-        // Sprouts: short vertical lines with leaf ticks
-        ctx.strokeStyle = '#58a34c';
+        // Sprouts: vibrant spring green with leaf ticks
+        ctx.strokeStyle = '#2ecc71';
         ctx.lineWidth = 2;
         [[10,28],[18,28],[26,28],[14,22],[22,22]].forEach(([dx,dy]) => {
           ctx.beginPath();
@@ -284,8 +325,8 @@ function drawGame(ctx) {
           ctx.stroke();
         });
       } else if (s === 2) {
-        // Stalks: taller with leaves
-        ctx.strokeStyle = '#3e8e3a';
+        // Stalks: deeper saturated green with leaves
+        ctx.strokeStyle = '#1e8a32';
         ctx.lineWidth = 2;
         [[10,28],[18,28],[26,28],[14,22],[22,22]].forEach(([dx,dy]) => {
           ctx.beginPath();
@@ -299,16 +340,16 @@ function drawGame(ctx) {
           ctx.stroke();
         });
       } else if (s >= 3) {
-        // Golden: grain heads
-        ctx.strokeStyle = '#e3b505';
+        // Golden: rich amber grain heads
+        ctx.strokeStyle = '#c89600';
         ctx.lineWidth = 2;
         [[10,28],[18,28],[26,28],[14,22],[22,22]].forEach(([dx,dy]) => {
           ctx.beginPath();
           ctx.moveTo(px+dx, py+dy);
           ctx.lineTo(px+dx, py+dy-14);
           ctx.stroke();
-          // grain head
-          ctx.fillStyle = '#f2cd4d';
+          // grain head - richer gold
+          ctx.fillStyle = '#e8c41a';
           ctx.beginPath();
           ctx.ellipse(px+dx, py+dy-15, 3, 2, 0, 0, Math.PI*2);
           ctx.fill();
@@ -323,11 +364,8 @@ function drawGame(ctx) {
       const cell = grid[ty][tx];
       if (cell.tree == null) continue;
       const px = tx * TILE, py = ty * TILE;
-      // Shadow
-      ctx.fillStyle = 'rgba(60,40,10,0.18)';
-      ctx.beginPath();
-      ctx.ellipse(px + 20, py + 29, 13, 4, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // Shadow (helper)
+      drawShadow(ctx, px, py, TILE, TILE);
       // Trunk - slightly curved
       ctx.strokeStyle = '#8a5a33';
       ctx.lineWidth = 4;
@@ -335,19 +373,36 @@ function drawGame(ctx) {
       ctx.moveTo(px + 16, py + 30);
       ctx.quadraticCurveTo(px + 17, py + 22, px + 15, py + 14);
       ctx.stroke();
-      // Fronds - 6 arcs radiating and drooping
-      ctx.strokeStyle = '#2e8b3a';
-      ctx.lineWidth = 3;
+      // Fronds - two-tone: deep green base, brighter green tips
       const frondTargets = [
         [px + 2, py + 8], [px + 8, py + 3], [px + 16, py + 2],
         [px + 24, py + 3], [px + 30, py + 8], [px + 28, py + 14]
       ];
+      // Base layer - deep green
+      ctx.strokeStyle = '#1a6b2e';
+      ctx.lineWidth = 3;
       frondTargets.forEach(([tx2, ty2]) => {
         ctx.beginPath();
         ctx.moveTo(px + 15, py + 13);
         const cpx = (px + 15 + tx2) / 2 + ((tx * 73 + ty * 37) % 7 - 3);
         const cpy = py + 5;
         ctx.quadraticCurveTo(cpx, cpy, tx2, ty2);
+        ctx.stroke();
+      });
+      // Tip layer - brighter green (shorter, on top)
+      ctx.strokeStyle = '#3fd85c';
+      ctx.lineWidth = 2;
+      frondTargets.forEach(([tx2, ty2]) => {
+        ctx.beginPath();
+        ctx.moveTo(px + 15, py + 13);
+        const cpx = (px + 15 + tx2) / 2 + ((tx * 73 + ty * 37) % 7 - 3);
+        const cpy = py + 5;
+        // Shorter curve for tips
+        const midX = (px + 15 + tx2) / 2;
+        const midY = py + 5;
+        const tipX = px + 15 + (tx2 - (px + 15)) * 0.7;
+        const tipY = py + 13 + (ty2 - (py + 13)) * 0.7;
+        ctx.quadraticCurveTo(cpx, cpy, tipX, tipY);
         ctx.stroke();
       });
       // Dates - 3 small orange dots under fronds
@@ -377,11 +432,8 @@ function drawGame(ctx) {
       if (cell.rock == null) continue;
       const px = tx * TILE, py = ty * TILE;
       const cx = px + 16, cy = py + 20;
-      // Shadow
-      ctx.fillStyle = 'rgba(60,40,10,0.20)';
-      ctx.beginPath();
-      ctx.ellipse(cx + 3, cy + 8, 12, 3.5, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // Shadow (helper)
+      drawShadow(ctx, px + 4, py + 8, 24, 24);
       ctx.fillStyle = '#9aa0a6';
       ctx.strokeStyle = '#6f757c';
       ctx.lineWidth = 2;
@@ -434,20 +486,26 @@ function drawGame(ctx) {
     }
     // Done buildings by type
     const t = b.type;
-    // Building shadow (skip farm and palm)
+    // Building shadow (skip farm and palm) - use helper
     if (t !== 'farm' && t !== 'palm') {
-      ctx.fillStyle = 'rgba(60,40,10,0.16)';
-      ctx.fillRect(bx + 4, by + 6, bw, bh);
+      drawShadow(ctx, bx, by, bw, bh);
     }
+    // Outline helper for building body
+    const outlineBody = (wx, wy, ww, wh, wallColor) => {
+      ctx.fillStyle = wallColor;
+      ctx.fillRect(wx, wy, ww, wh);
+      ctx.strokeStyle = 'rgba(74,48,22,0.6)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(wx, wy, ww, wh);
+    };
     if (t === 'hut') {
-      // Walls
-      ctx.fillStyle = '#b0824a';
-      ctx.fillRect(bx + 2, by + 8, bw - 4, bh - 8);
-      // Roof
-      ctx.fillStyle = ['#7a4a21', '#96502e', '#5d3a1a'][roofVariant(b)];
+      // Walls with outline
+      outlineBody(bx + 2, by + 8, bw - 4, bh - 8, '#b0824a');
+      // Roof - warm terracotta (distinct saturated hue)
+      ctx.fillStyle = ['#c05a2e', '#d46a36', '#a84a1e'][roofVariant(b)];
       ctx.fillRect(bx, by + 2, bw, 9);
       // Roof ridge
-      ctx.fillStyle = '#9a653a';
+      ctx.fillStyle = '#e07a3a';
       ctx.fillRect(bx + 4, by + 3, bw - 8, 2);
       // Door
       ctx.fillStyle = '#4a2e15';
@@ -474,8 +532,8 @@ function drawGame(ctx) {
       ctx.fillStyle = '#7a4a21';
       ctx.fillRect(bx + 4, by + 6, 4, bh - 12);
       ctx.fillRect(bx + bw - 8, by + 6, 4, bh - 12);
-      // Roof triangle
-      ctx.fillStyle = '#a03d2d';
+      // Roof triangle - stone blue-grey (distinct)
+      ctx.fillStyle = '#6a7a8a';
       ctx.beginPath();
       ctx.moveTo(bx + 4, by + 8);
       ctx.lineTo(bx + bw - 4, by + 8);
@@ -492,11 +550,10 @@ function drawGame(ctx) {
       ctx.fillStyle = '#7a4a21';
       ctx.fillRect(bx + bw/2 - 4, bucketY, 8, 6);
     } else if (t === 'granary') {
-      // Walls
-      ctx.fillStyle = '#9c6b30';
-      ctx.fillRect(bx + 2, by + 10, bw - 4, bh - 10);
-      // Roof
-      ctx.fillStyle = ['#6e4520', '#8a4a2a', '#54331a'][roofVariant(b)];
+      // Walls with outline
+      outlineBody(bx + 2, by + 10, bw - 4, bh - 10, '#9c6b30');
+      // Roof - plum-brown (distinct saturated hue)
+      ctx.fillStyle = ['#6e3a4e', '#8a4a5a', '#54333a'][roofVariant(b)];
       ctx.fillRect(bx, by + 2, bw, 10);
       // Wide door
       ctx.fillStyle = '#4a2e15';
@@ -545,11 +602,10 @@ function drawGame(ctx) {
     } else if (t === 'palm') {
       // Nothing - rendered as tree
     } else if (t === 'workshop') {
-      // Walls
-      ctx.fillStyle = '#a9743f';
-      ctx.fillRect(bx + 2, by + 8, bw - 4, bh - 8);
-      // Roof
-      ctx.fillStyle = ['#5d3a1a', '#7a3a20', '#4a2c12'][roofVariant(b)];
+      // Walls with outline
+      outlineBody(bx + 2, by + 8, bw - 4, bh - 8, '#a9743f');
+      // Roof - teal-slate (distinct saturated hue)
+      ctx.fillStyle = ['#3a7a7a', '#4aaaaa', '#2a6a6a'][roofVariant(b)];
       ctx.fillRect(bx, by + 2, bw, 9);
       // Open front
       ctx.fillStyle = '#3a2410';
@@ -569,11 +625,10 @@ function drawGame(ctx) {
       ctx.fillRect(bx + bw - 16, by - 2, 7, 10);
       drawSmoke(ctx, bx + bw - 13, by - 4, (b.x % 5) * 0.19);
     } else if (t === 'bakery') {
-      // Walls
-      ctx.fillStyle = '#e8d9b0';
-      ctx.fillRect(bx + 2, by + 8, bw - 4, bh - 8);
-      // Roof
-      ctx.fillStyle = '#8a4a2a';
+      // Walls with outline
+      outlineBody(bx + 2, by + 8, bw - 4, bh - 8, '#e8d9b0');
+      // Roof - ochre (distinct saturated hue)
+      ctx.fillStyle = ['#c07a2a', '#d48a3a', '#a86a1a'][roofVariant(b)];
       ctx.fillRect(bx, by + 2, bw, 9);
       // Awning
       for (var ai = 0; ai < 5; ai++) {
@@ -593,11 +648,10 @@ function drawGame(ctx) {
       ctx.fillRect(bx + bw - 16, by - 2, 7, 10);
       drawSmoke(ctx, bx + bw - 13, by - 4, (b.x % 4) * 0.17);
     } else if (t === 'house') {
-      // Walls
-      ctx.fillStyle = '#b0824a';
-      ctx.fillRect(bx + 2, by + 10, bw - 4, bh - 10);
-      // Roof
-      ctx.fillStyle = ['#6e4520', '#8a4a2a', '#54331a'][roofVariant(b)];
+      // Walls with outline
+      outlineBody(bx + 2, by + 10, bw - 4, bh - 10, '#b0824a');
+      // Roof - deep red-brown (distinct saturated hue)
+      ctx.fillStyle = ['#8a2a2a', '#a03a3a', '#7a2a2a'][roofVariant(b)];
       ctx.fillRect(bx, by + 1, bw, 11);
       // Ridge
       ctx.fillStyle = '#8a5f30';
@@ -617,6 +671,8 @@ function drawGame(ctx) {
       ctx.beginPath(); ctx.arc(bx + 11, by + 25, 1.3, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(bx + 14, by + 26, 1.3, 0, Math.PI * 2); ctx.fill();
     } else if (t === 'fountain') {
+      // Shadow (helper) - circular footprint
+      drawShadow(ctx, bx, by, bw, bh);
       // Basin
       ctx.fillStyle = '#8d8d94';
       ctx.beginPath();
@@ -646,9 +702,10 @@ function drawGame(ctx) {
         ctx.stroke();
       }
     } else if (t === 'wall') {
-      // Base
-      ctx.fillStyle = '#b0824a';
-      ctx.fillRect(bx + 1, by + 10, bw - 2, bh - 10);
+      // Shadow (helper)
+      drawShadow(ctx, bx, by, bw, bh);
+      // Base with outline
+      outlineBody(bx + 1, by + 10, bw - 2, bh - 10, '#b0824a');
       // Top
       ctx.fillStyle = '#caa06a';
       ctx.fillRect(bx + 1, by + 10, bw - 2, 3);
@@ -693,7 +750,7 @@ function drawGame(ctx) {
     ctx.beginPath(); ctx.ellipse(ccx - 18, ccy + 2, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(ccx + 18, ccy + 2, 16, 7, 0, 0, Math.PI * 2); ctx.fill();
   }
-  // Birds
+  // Birds - flying birds (wide flat "m" arcs)
   var bt = G.time % 41;
   if (bt < 9) {
     ctx.strokeStyle = 'rgba(40,40,50,0.7)';
@@ -708,6 +765,74 @@ function drawGame(ctx) {
       ctx.quadraticCurveTo(bxx + 6, byy - 4 - wing, bxx + 11, byy);
       ctx.stroke();
     }
+  }
+
+  // Perched birds (deterministic positions on roof edges and fountain)
+  ctx.fillStyle = 'rgba(40,35,30,0.85)';
+  // Perched on building roofs - use building positions
+  for (const b of buildings) {
+    if (!b.done) continue;
+    const bx = b.x * TILE, by = b.y * TILE;
+    const bw = b.w * TILE, bh = b.h * TILE;
+    const t = b.type;
+    if (t === 'farm' || t === 'palm' || t === 'fountain') continue;
+    // Deterministic: 1-2 birds per building based on hash
+    const h = (b.x * 31 + b.y * 17) % 3;
+    if (h === 0) {
+      // Bird on left roof edge
+      ctx.beginPath();
+      ctx.arc(bx + 6, by + 4, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Tail tick
+      ctx.beginPath();
+      ctx.moveTo(bx + 3.5, by + 4);
+      ctx.lineTo(bx + 1, by + 6);
+      ctx.stroke();
+    } else if (h === 1) {
+      // Bird on right roof edge
+      ctx.beginPath();
+      ctx.arc(bx + bw - 6, by + 4, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(bx + bw - 3.5, by + 4);
+      ctx.lineTo(bx + bw + 1, by + 6);
+      ctx.stroke();
+    } else {
+      // Two birds
+      ctx.beginPath();
+      ctx.arc(bx + 6, by + 4, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(bx + 3.5, by + 4);
+      ctx.lineTo(bx + 1, by + 6);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(bx + bw - 6, by + 4, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(bx + bw - 3.5, by + 4);
+      ctx.lineTo(bx + bw + 1, by + 6);
+      ctx.stroke();
+    }
+  }
+  // Perched on fountain rim (2-3 birds)
+  for (const b of buildings) {
+    if (!b.done || b.type !== 'fountain') continue;
+    const bx = b.x * TILE, by = b.y * TILE;
+    const bw = b.w * TILE, bh = b.h * TILE;
+    const fx = bx + bw / 2, fy = by + bh / 2;
+    // Three perched positions around fountain rim
+    [[fx - 14, fy - 3], [fx + 14, fy - 3], [fx, fy - 18]].forEach(([px, py], i) => {
+      if (i >= 3) return; // max 3
+      ctx.beginPath();
+      ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Tail tick
+      ctx.beginPath();
+      ctx.moveTo(px - 2.5, py);
+      ctx.lineTo(px - 5, py + 2);
+      ctx.stroke();
+    });
   }
 
   // 6. Season tint
@@ -735,8 +860,8 @@ function drawGame(ctx) {
   // Animals
   const animals = G.animals || [];
   for (const a of animals) {
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';
-    ctx.beginPath(); ctx.ellipse(a.x, a.y + 6, 7, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+    // Shadow (helper) - approximate footprint
+    drawShadow(ctx, a.x - 8, a.y - 6, 16, 16);
     if (a.kind === 'goat') {
       ctx.fillStyle = '#e8e2d4';
       ctx.beginPath(); ctx.ellipse(a.x, a.y, 8, 5.5, 0, 0, Math.PI * 2); ctx.fill();
