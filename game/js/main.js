@@ -26,6 +26,20 @@ function makeDoneBuilding(type, tx, ty) {
   G.buildings.push(b);
   return b;
 }
+
+function makeSiteBuilding(type, tx, ty, progress) {
+  var def = BUILDINGS[type];
+  var b = { type: type, x: tx, y: ty, w: def.w, h: def.h, progress: progress, done: false };
+  for (var dx = 0; dx < def.w; dx++) {
+    for (var dy = 0; dy < def.h; dy++) {
+      var cell = cellAt(tx + dx, ty + dy);
+      if (cell) { cell.bld = b; cell.tree = null; cell.rock = null; }
+    }
+  }
+  G.buildings.push(b);
+  return b;
+}
+
 function placeStartingSettlement(shot) {
   makeDoneBuilding('granary', 19, 8);
   makeDoneBuilding('hut', 16, 5);
@@ -37,6 +51,19 @@ function placeStartingSettlement(shot) {
   if (shot === 'late') {
     makeDoneBuilding('hut', 26, 9);
     makeDoneBuilding('farm', 12, 16);
+  }
+  if (shot === 'work') {
+    makeSiteBuilding('house', 27, 12, 0.45);
+  }
+  if (shot === 'mature') {
+    makeDoneBuilding('workshop', 15, 8);
+    makeDoneBuilding('bakery', 23, 8);
+    makeDoneBuilding('house', 26, 5);
+    makeDoneBuilding('fountain', 28, 11);
+    makeDoneBuilding('farm', 27, 13);
+    makeDoneBuilding('farm', 12, 16);
+    makeDoneBuilding('wall', 14, 4);
+    makeDoneBuilding('wall', 29, 4);
   }
 }
 
@@ -64,7 +91,7 @@ function initGame() {
     rows: ROWS,
     tile: TILE,
     grid: [],
-    res: { wood: 30, food: 20, stone: 12, water: 15 },
+    res: { wood: 30, food: 20, stone: 12, water: 15, planks: 0, bread: 2 },
     buildings: [],
     colonists: [],
     day: startDay,
@@ -75,15 +102,23 @@ function initGame() {
     buildType: null,
     menuOpen: false,
     mouse: { tx: 0, ty: 0, inside: false },
-    selected: null
+    selected: null,
+    time: 0,
+    popups: [],
+    animals: []
   };
 
   G.rand = makeRng(seed);
+  var todParam = parseFloat(params.get('tod') || '');
+  if (!isNaN(todParam)) G.tod = todParam;
   generateWorld(seed);
   placeStartingSettlement(shot);
-  pregrowFarms(shot === 'late' ? 6 : 2, shot === 'late' ? 20 : 14);
-  spawnColonists(['woodcutter', 'woodcutter', 'farmer', 'farmer', 'quarryman', 'hauler']);
-  if (shot === 'work' || shot === 'late') {
+  if (shot === 'mature') { G.res.wood = 64; G.res.food = 46; G.res.stone = 30; G.res.water = 26; G.res.planks = 8; G.res.bread = 5; }
+  else if (shot === 'work' || shot === 'late') { G.res.wood = 52; G.res.food = 38; G.res.stone = 22; G.res.water = 22; G.res.planks = 4; G.res.bread = 3; }
+  pregrowFarms(shot === 'late' || shot === 'mature' ? 5 : 2, shot === 'late' || shot === 'mature' ? 21 : 14);
+  spawnColonists(['woodcutter', 'woodcutter', 'farmer', 'farmer', 'quarryman', 'hauler', 'hauler', 'crafter', 'baker']);
+  spawnAnimals();
+  if (shot === 'work' || shot === 'late' || shot === 'mature') {
     G.colonists[0].carry = 'wood';
     G.colonists[2].carry = 'food';
   }
@@ -105,6 +140,7 @@ function initGame() {
 }
 
 function stepGame(dt) {
+  G.time += dt;
   G.tod += dt / DAY_LENGTH;
   if (G.tod >= 1) {
     G.tod -= 1;
