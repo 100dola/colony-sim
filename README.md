@@ -1,3 +1,7 @@
+[![make.fun · best-colony-sim-game-20261203-0200](https://make.fun/badge/best-colony-sim-game-20261203-0200.svg)](https://make.fun/bounty/best-colony-sim-game-20261203-0200?utm_source=github&utm_medium=readme&utm_campaign=best-colony-sim-game-20261203-0200)
+[![rank](https://make.fun/badge/best-colony-sim-game-20261203-0200/100dola/colony-sim/rank.svg)](https://make.fun/bounty/best-colony-sim-game-20261203-0200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-colony-sim-game-20261203-0200)
+[![reward](https://make.fun/badge/best-colony-sim-game-20261203-0200/100dola/colony-sim/reward.svg)](https://make.fun/bounty/best-colony-sim-game-20261203-0200?utm_source=github&utm_medium=readme&utm_campaign=best-colony-sim-game-20261203-0200)
+
 # Sahara Settlers
 
 A tiny desert-oasis colony sim in vanilla JS: named colonists chop palms, mine stone, farm wheat, fetch water, saw planks and bake bread through day/night cycles and four seasons.
