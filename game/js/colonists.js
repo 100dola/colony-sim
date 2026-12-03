@@ -1,4 +1,4 @@
-var COLONIST_NAMES = ['Yassine','Amira','Karim','Layla','Omar','Sana','Bilal','Nour','Tariq','Hiba'];
+var COLONIST_NAMES = ['Yassine','Amira','Karim','Layla','Omar','Sana','Bilal','Nour','Tariq','Hiba','Salim','Zahra','Idris','Meryem'];
 
 var JOB_COLORS = { woodcutter:'#43a047', farmer:'#e0a526', quarryman:'#7e8ca3', hauler:'#4d96ff', crafter:'#8e44ad', baker:'#e67e22' };
 
@@ -386,9 +386,15 @@ function makeAnimal(kind, tx, ty) {
 function spawnAnimals() {
   G.animals.push(makeAnimal('goat', 5, 6));
   G.animals.push(makeAnimal('goat', 8, 14));
+  G.animals.push(makeAnimal('goat', 34, 6));
+  G.animals.push(makeAnimal('goat', 13, 18));
   G.animals.push(makeAnimal('chicken', 18, 12));
   G.animals.push(makeAnimal('chicken', 21, 12));
   G.animals.push(makeAnimal('chicken', 16, 15));
+  G.animals.push(makeAnimal('chicken', 24, 17));
+  G.animals.push(makeAnimal('chicken', 30, 9));
+  G.animals.push(makeAnimal('chicken', 9, 5));
+  G.animals.push(makeAnimal('chicken', 33, 15));
 }
 
 function updateAnimals(dt) {

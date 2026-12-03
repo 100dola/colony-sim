@@ -40,6 +40,16 @@ function makeSiteBuilding(type, tx, ty, progress) {
   return b;
 }
 
+function plantTree(tx, ty) {
+  var c = cellAt(tx, ty);
+  if (c && c.t !== 'water' && c.bld === null && c.tree === null && c.rock === null) c.tree = 3;
+}
+
+function setDeco(tx, ty, kind) {
+  var c = cellAt(tx, ty);
+  if (c && c.t !== 'water' && c.bld === null && c.tree === null) c.deco = kind;
+}
+
 function placeStartingSettlement(shot) {
   makeDoneBuilding('granary', 19, 8);
   makeDoneBuilding('hut', 16, 5);
@@ -54,6 +64,16 @@ function placeStartingSettlement(shot) {
   }
   if (shot === 'work') {
     makeSiteBuilding('house', 27, 12, 0.45);
+    makeSiteBuilding('granary', 31, 14, 0.3);
+    makeDoneBuilding('bakery', 18, 11);
+    makeDoneBuilding('well', 25, 11);
+    makeDoneBuilding('hut', 32, 6);
+    makeDoneBuilding('farm', 27, 16);
+    makeDoneBuilding('hut', 13, 2);
+    plantTree(12, 5); plantTree(22, 4); plantTree(30, 3); plantTree(35, 9);
+    plantTree(9, 16); plantTree(16, 12); plantTree(24, 19); plantTree(36, 14);
+    setDeco(21, 11, 'stall'); setDeco(22, 12, 'rug'); setDeco(20, 12, 'sacks');
+    setDeco(26, 9, 'crates'); setDeco(15, 11, 'pots');
   }
   if (shot === 'mature') {
     makeDoneBuilding('workshop', 15, 8);
@@ -64,6 +84,59 @@ function placeStartingSettlement(shot) {
     makeDoneBuilding('farm', 12, 16);
     makeDoneBuilding('wall', 14, 4);
     makeDoneBuilding('wall', 29, 4);
+    // North district
+    makeDoneBuilding('house', 13, 1);
+    makeDoneBuilding('hut', 18, 2);
+    makeDoneBuilding('hut', 21, 2);
+    makeDoneBuilding('house', 33, 1);
+    makeDoneBuilding('hut', 36, 2);
+    makeDoneBuilding('wall', 17, 4);
+    makeDoneBuilding('wall', 21, 4);
+    makeDoneBuilding('wall', 25, 4);
+    // West and pond side
+    makeDoneBuilding('hut', 3, 3);
+    makeDoneBuilding('well', 10, 15);
+    makeDoneBuilding('farm', 3, 15);
+    makeSiteBuilding('hut', 8, 4, 0.5);
+    // East district
+    makeDoneBuilding('granary', 32, 8);
+    makeDoneBuilding('bakery', 36, 8);
+    makeDoneBuilding('workshop', 32, 12);
+    makeDoneBuilding('hut', 36, 12);
+    makeDoneBuilding('house', 32, 16);
+    makeDoneBuilding('hut', 36, 16);
+    makeDoneBuilding('farm', 35, 19);
+    makeDoneBuilding('well', 30, 18);
+    // South farm belt
+    makeDoneBuilding('farm', 17, 16);
+    makeDoneBuilding('farm', 22, 16);
+    makeDoneBuilding('farm', 27, 16);
+    makeDoneBuilding('farm', 17, 19);
+    makeDoneBuilding('farm', 7, 18);
+    makeDoneBuilding('hut', 4, 18);
+    makeDoneBuilding('bakery', 24, 18);
+    // Centre infill and a second construction site
+    makeDoneBuilding('bakery', 18, 11);
+    makeDoneBuilding('well', 25, 11);
+    makeSiteBuilding('house', 31, 14, 0.35);
+    // Planted palms across the town
+    plantTree(12, 5); plantTree(13, 7); plantTree(11, 11); plantTree(12, 12);
+    plantTree(2, 8); plantTree(2, 12); plantTree(2, 15); plantTree(9, 3);
+    plantTree(15, 3); plantTree(24, 3); plantTree(28, 2); plantTree(31, 5);
+    plantTree(35, 5); plantTree(38, 7); plantTree(38, 11); plantTree(35, 14);
+    plantTree(30, 20); plantTree(26, 19); plantTree(20, 20); plantTree(14, 19);
+    plantTree(10, 17); plantTree(5, 13); plantTree(6, 17); plantTree(33, 20);
+    plantTree(38, 19); plantTree(22, 4); plantTree(16, 12); plantTree(30, 6);
+    // Market props and household clutter
+    setDeco(21, 11, 'stall'); setDeco(23, 11, 'stall'); setDeco(22, 11, 'crates');
+    setDeco(20, 11, 'pots'); setDeco(22, 12, 'rug'); setDeco(24, 12, 'cart');
+    setDeco(20, 12, 'sacks'); setDeco(24, 11, 'banner'); setDeco(18, 8, 'sacks');
+    setDeco(22, 9, 'pots'); setDeco(26, 9, 'crates'); setDeco(13, 4, 'rug');
+    setDeco(33, 4, 'rug'); setDeco(15, 4, 'pots'); setDeco(35, 9, 'crates');
+    setDeco(35, 11, 'stall'); setDeco(31, 11, 'rug'); setDeco(30, 14, 'cart');
+    setDeco(37, 14, 'pots'); setDeco(31, 9, 'sacks'); setDeco(16, 18, 'cart');
+    setDeco(26, 18, 'crates'); setDeco(11, 18, 'pots'); setDeco(5, 17, 'rug');
+    setDeco(29, 18, 'banner'); setDeco(17, 12, 'crates');
   }
 }
 
@@ -113,10 +186,16 @@ function initGame() {
   if (!isNaN(todParam)) G.tod = todParam;
   generateWorld(seed);
   placeStartingSettlement(shot);
-  if (shot === 'mature') { G.res.wood = 64; G.res.food = 46; G.res.stone = 30; G.res.water = 26; G.res.planks = 8; G.res.bread = 5; }
+  if (shot === 'mature') { G.res.wood = 88; G.res.food = 74; G.res.stone = 46; G.res.water = 39; G.res.planks = 26; G.res.bread = 19; }
   else if (shot === 'work' || shot === 'late') { G.res.wood = 52; G.res.food = 38; G.res.stone = 22; G.res.water = 22; G.res.planks = 4; G.res.bread = 3; }
   pregrowFarms(shot === 'late' || shot === 'mature' ? 5 : 2, shot === 'late' || shot === 'mature' ? 21 : 14);
-  spawnColonists(['woodcutter', 'woodcutter', 'farmer', 'farmer', 'quarryman', 'hauler', 'hauler', 'crafter', 'baker']);
+  if (shot === 'mature') {
+    spawnColonists(['woodcutter', 'woodcutter', 'woodcutter', 'farmer', 'farmer', 'farmer', 'quarryman', 'quarryman', 'hauler', 'hauler', 'hauler', 'crafter', 'baker']);
+  } else if (shot === 'work' || shot === 'late') {
+    spawnColonists(['woodcutter', 'woodcutter', 'farmer', 'farmer', 'farmer', 'quarryman', 'hauler', 'hauler', 'hauler', 'crafter', 'baker']);
+  } else {
+    spawnColonists(['woodcutter', 'woodcutter', 'farmer', 'farmer', 'quarryman', 'hauler', 'hauler', 'crafter', 'baker']);
+  }
   spawnAnimals();
   if (shot === 'work' || shot === 'late' || shot === 'mature') {
     G.colonists[0].carry = 'wood';

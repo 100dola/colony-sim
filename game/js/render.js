@@ -1,3 +1,119 @@
+function drawDeco(ctx) {
+  const TILE = 32;
+  for (let ty = 0; ty < G.rows; ty++) {
+    for (let tx = 0; tx < G.cols; tx++) {
+      const cell = G.grid[ty][tx];
+      if (!cell.deco) continue;
+      const px = tx * TILE, py = ty * TILE;
+      const v = (tx * 5 + ty * 9) % 4;
+      if (cell.deco === 'crates') {
+        ctx.fillStyle = '#a9743f';
+        ctx.fillRect(px + 4, py + 16, 13, 13);
+        ctx.fillRect(px + 17, py + 20, 11, 9);
+        ctx.strokeStyle = '#7a4a21';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(px + 4, py + 16, 13, 13);
+        ctx.beginPath();
+        ctx.moveTo(px + 4, py + 16);
+        ctx.lineTo(px + 17, py + 29);
+        ctx.moveTo(px + 17, py + 16);
+        ctx.lineTo(px + 4, py + 29);
+        ctx.stroke();
+      } else if (cell.deco === 'pots') {
+        ctx.fillStyle = '#b5651d';
+        [[10, 22, 6], [20, 24, 5], [15, 18, 4]].forEach(([cx, cy, r]) => {
+          ctx.beginPath();
+          ctx.ellipse(px + cx, py + cy, r, r * 0.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.fillStyle = '#7a3c10';
+        [[10, 18], [20, 20], [15, 14]].forEach(([cx, cy]) => ctx.fillRect(px + cx - 3, py + cy, 6, 2));
+      } else if (cell.deco === 'rug') {
+        const rugColors = ['#a03d2d', '#2a7a7a', '#7a3a6e', '#c07a2a'];
+        ctx.fillStyle = rugColors[v];
+        ctx.fillRect(px + 3, py + 10, 26, 14);
+        ctx.strokeStyle = '#f5f0e6';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(px + 5, py + 12, 22, 10);
+        ctx.fillStyle = '#f5f0e6';
+        ctx.beginPath();
+        ctx.moveTo(px + 16, py + 13);
+        ctx.lineTo(px + 20, py + 17);
+        ctx.lineTo(px + 16, py + 21);
+        ctx.lineTo(px + 12, py + 17);
+        ctx.closePath();
+        ctx.fill();
+      } else if (cell.deco === 'cart') {
+        ctx.fillStyle = '#8a5a33';
+        ctx.fillRect(px + 5, py + 12, 20, 10);
+        ctx.fillStyle = '#d9b878';
+        ctx.fillRect(px + 7, py + 9, 16, 4);
+        ctx.strokeStyle = '#5d3a1a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(px + 25, py + 16);
+        ctx.lineTo(px + 30, py + 10);
+        ctx.stroke();
+        ctx.fillStyle = '#4a2e15';
+        [[10, 25], [21, 25]].forEach(([cx, cy]) => {
+          ctx.beginPath();
+          ctx.arc(px + cx, py + cy, 4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (cell.deco === 'stall') {
+        ctx.fillStyle = '#7a4a21';
+        ctx.fillRect(px + 4, py + 10, 3, 18);
+        ctx.fillRect(px + 25, py + 10, 3, 18);
+        for (let si = 0; si < 4; si++) {
+          ctx.fillStyle = si % 2 ? '#f5f0e6' : (v % 2 ? '#2a7a7a' : '#c0392b');
+          ctx.fillRect(px + 2 + si * 7, py + 4, 7, 6);
+        }
+        ctx.fillStyle = '#8a5a33';
+        ctx.fillRect(px + 3, py + 20, 26, 5);
+        ctx.fillStyle = '#e67e22';
+        ctx.beginPath(); ctx.arc(px + 9, py + 18, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#58a34c';
+        ctx.beginPath(); ctx.arc(px + 16, py + 18, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e0a526';
+        ctx.beginPath(); ctx.arc(px + 23, py + 18, 2.5, 0, Math.PI * 2); ctx.fill();
+      } else if (cell.deco === 'sacks') {
+        ctx.fillStyle = '#d9b878';
+        [[11, 23, 7], [21, 24, 6], [16, 17, 5]].forEach(([cx, cy, r]) => {
+          ctx.beginPath();
+          ctx.ellipse(px + cx, py + cy, r, r * 0.85, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.fillStyle = '#a8853f';
+        [[11, 17], [21, 19], [16, 12]].forEach(([cx, cy]) => ctx.fillRect(px + cx - 1.5, py + cy, 3, 3));
+      } else if (cell.deco === 'banner') {
+        ctx.fillStyle = '#7a4a21';
+        ctx.fillRect(px + 3, py + 4, 3, 26);
+        ctx.strokeStyle = '#4a2e15';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(px + 5, py + 5);
+        ctx.lineTo(px + 30, py + 9);
+        ctx.stroke();
+        const penColors = ['#c0392b', '#e0a526', '#2a7a7a', '#7a3a6e'];
+        for (let pi = 0; pi < 4; pi++) {
+          ctx.fillStyle = penColors[pi];
+          const bxp = px + 8 + pi * 6, byp = py + 6 + pi;
+          ctx.beginPath();
+          ctx.moveTo(bxp, byp);
+          ctx.lineTo(bxp + 5, byp + 1);
+          ctx.lineTo(bxp + 2, byp + 7);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+    }
+  }
+}
+
+function roofVariant(b) {
+  return Math.abs(b.x * 3 + b.y * 7) % 3;
+}
+
 function drawSmoke(ctx, sx, sy, seedOff) {
   for (var k = 0; k < 3; k++) {
     var ph = (G.time * 0.45 + k * 0.33 + seedOff) % 1;
@@ -19,7 +135,7 @@ function drawGame(ctx) {
       const px = tx * TILE, py = ty * TILE;
       let fillStyle;
       if (cell.t === 'sand') {
-        let L = 54 + cell.shade * 8 + ((tx * 7 + ty * 13) % 5 - 2);
+        let L = 54 + cell.shade * 8 + ((tx * 7 + ty * 13) % 3 - 1);
         if (cell.shore) L += 7;
         fillStyle = 'hsl(43, 58%, ' + L + '%)';
       } else if (cell.t === 'grass') {
@@ -328,7 +444,7 @@ function drawGame(ctx) {
       ctx.fillStyle = '#b0824a';
       ctx.fillRect(bx + 2, by + 8, bw - 4, bh - 8);
       // Roof
-      ctx.fillStyle = '#7a4a21';
+      ctx.fillStyle = ['#7a4a21', '#96502e', '#5d3a1a'][roofVariant(b)];
       ctx.fillRect(bx, by + 2, bw, 9);
       // Roof ridge
       ctx.fillStyle = '#9a653a';
@@ -380,7 +496,7 @@ function drawGame(ctx) {
       ctx.fillStyle = '#9c6b30';
       ctx.fillRect(bx + 2, by + 10, bw - 4, bh - 10);
       // Roof
-      ctx.fillStyle = '#6e4520';
+      ctx.fillStyle = ['#6e4520', '#8a4a2a', '#54331a'][roofVariant(b)];
       ctx.fillRect(bx, by + 2, bw, 10);
       // Wide door
       ctx.fillStyle = '#4a2e15';
@@ -395,6 +511,11 @@ function drawGame(ctx) {
       // Sign stripe
       ctx.fillStyle = '#ffd98a';
       ctx.fillRect(bx + 6, by + 16, bw - 12, 4);
+      // Ochre awning under the sign
+      for (var gi = 0; gi < 6; gi++) {
+        ctx.fillStyle = gi % 2 ? '#f5f0e6' : '#e0a526';
+        ctx.fillRect(bx + 8 + gi * 13, by + 22, 13, 5);
+      }
       // Dark band under sign
       ctx.fillStyle = 'rgba(0,0,0,0.18)';
       ctx.fillRect(bx + 2, by + 12, bw - 4, 3);
@@ -428,11 +549,16 @@ function drawGame(ctx) {
       ctx.fillStyle = '#a9743f';
       ctx.fillRect(bx + 2, by + 8, bw - 4, bh - 8);
       // Roof
-      ctx.fillStyle = '#5d3a1a';
+      ctx.fillStyle = ['#5d3a1a', '#7a3a20', '#4a2c12'][roofVariant(b)];
       ctx.fillRect(bx, by + 2, bw, 9);
       // Open front
       ctx.fillStyle = '#3a2410';
       ctx.fillRect(bx + bw/2 - 12, by + bh - 18, 24, 18);
+      // Striped awning over the front
+      for (var wi = 0; wi < 6; wi++) {
+        ctx.fillStyle = wi % 2 ? '#f5f0e6' : '#2a7a7a';
+        ctx.fillRect(bx + 8 + wi * 13, by + bh - 24, 13, 5);
+      }
       // Plank piles
       ctx.fillStyle = '#d9b878';
       ctx.fillRect(bx + 5, by + bh - 8, 14, 3);
@@ -471,7 +597,7 @@ function drawGame(ctx) {
       ctx.fillStyle = '#b0824a';
       ctx.fillRect(bx + 2, by + 10, bw - 4, bh - 10);
       // Roof
-      ctx.fillStyle = '#6e4520';
+      ctx.fillStyle = ['#6e4520', '#8a4a2a', '#54331a'][roofVariant(b)];
       ctx.fillRect(bx, by + 1, bw, 11);
       // Ridge
       ctx.fillStyle = '#8a5f30';
@@ -554,6 +680,9 @@ function drawGame(ctx) {
       ctx.fillRect(bx + 1, by + 1, bw - 2, 3);
     }
   }
+
+  // Market props and decorations
+  drawDeco(ctx);
 
   // Clouds
   for (var ci = 0; ci < 3; ci++) {
